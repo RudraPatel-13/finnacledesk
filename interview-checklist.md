@@ -36,10 +36,17 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
 1.
+
 2.
+
 3.
-4.
+
+4. I implemented retry logic in `gemini_client.py` using Tenacity. It retries only RuntimeError exceptions, with a maximum of 3 attempts and exponential backoff: 1 second after the first failure and 2 seconds after the second. If all 3 attempts fail, it raises `GeminiAPIError("Gemini API failed after 3 attempts")`. The unit test `test_it_gives_up_after_three_attempts` verifies this behaviour.
+
 5.
+
 6.
-7.
+
+7. In my real Gemini integration test, the request used 44 input tokens and 43 output tokens, making 87 total tokens. The API call took 2.04 seconds. The actual monetary cost depends on the model's token pricing, so I have not assumed or invented a cost.
+
 8.
