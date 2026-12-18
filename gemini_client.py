@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from langsmith import traceable
-from tenacity import retry, stop_after_attempt, wait_exponential
+from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 load_dotenv()  # the keys come from .env; never print them
 
@@ -49,4 +49,51 @@ def call_gemini(message_text: str, system_instruction: str) -> dict:
       usage_metadata (prompt_token_count, candidates_token_count, total_token_count);
     - duration: the seconds the call took, including any retries.
     """
-    raise NotImplementedError("Module 1: fill in call_gemini()")
+    # Step 1: Set up timing measurement
+    start_time = time.time()
+    
+    # Step 2 & 3: Define inner function with retry decorator
+    @retry(
+        stop=stop_after_attempt(3),
+        wait=wait_exponential(multiplier=1, min=1, max=2),
+        retry=retry_if_exception_type(RuntimeError),
+        reraise=True
+    )
+    def _make_call():
+        # Step 4: Implement the Gemini API call
+        client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+        config = types.GenerateContentConfig(system_instruction=system_instruction)
+        response = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=message_text,
+            config=config
+        )
+        return response
+    
+    # Step 5: Wrap the inner function call in try-except
+    try:
+        response = _make_call()
+    except Exception:
+        raise GeminiAPIError("Gemini API failed after 3 attempts")
+    
+    # Step 6: Extract the reply text from the response
+    reply_text = getattr(response, "text", "")
+    
+    # Step 7: Extract token counts from response metadata
+    usage = response.usage_metadata
+    usage_dict = {
+        "input_tokens": usage.prompt_token_count,
+        "output_tokens": usage.candidates_token_count,
+        "total_tokens": usage.total_token_count
+    }
+    
+    # Step 8: Calculate total duration
+    end_time = time.time()
+    duration = end_time - start_time
+    
+    # Step 9: Return the result dictionary
+    return {
+        "reply": reply_text,
+        "usage_metadata": usage_dict,
+        "duration": duration
+    }
