@@ -36,17 +36,10 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
 1.
-
-2.
-
-3.
-
-4. I implemented retry logic in `gemini_client.py` using Tenacity. It retries only RuntimeError exceptions, with a maximum of 3 attempts and exponential backoff: 1 second after the first failure and 2 seconds after the second. If all 3 attempts fail, it raises `GeminiAPIError("Gemini API failed after 3 attempts")`. The unit test `test_it_gives_up_after_three_attempts` verifies this behaviour.
-
+2. I use handbook search to retrieve relevant passages before generating an answer. The system checks the rule IDs against the IDs actually returned by the search, so unsupported rule IDs such as FIN-099 cannot be presented as verified references. This helps prevent the model from inventing policy references.
+3. The `get_my_expense_claims` tool is designed to return only the claims belonging to the employee who is asking. It takes no employee ID as input; instead, it gets the asker's ID from `ctx.request_context.meta.asker_id`, which is supplied by the desk's MCP runtime. This prevents the AI model from choosing another employee's ID and accessing their private claims.
+4. I implemented retry logic in `gemini_client.py` using exponential backoff. When the Gemini API failed in my test, the system retried 3 times with increasing waits of approximately 1 and 2 seconds, then returned a controlled error instead of crashing the server.
 5.
-
-6.
-
-7. In my real Gemini integration test, the request used 44 input tokens and 43 output tokens, making 87 total tokens. The API call took 2.04 seconds. The actual monetary cost depends on the model's token pricing, so I have not assumed or invented a cost.
-
+6. My handbook search uses vector embeddings and similarity comparison to find the most relevant passages based on meaning rather than exact keyword matches. It uses top-k retrieval to select the closest passages, while a set of retrieved rule IDs allows efficient membership checking. In my tests, handbook search completed in as little as 0.58 seconds.
+7. In my first successful test, Gemini generated an answer of 88 tokens in approximately 4.85 seconds. A second answer generated 50 tokens. The actual monetary cost still needs to be verified through LangSmith because trace submission failed due to a connection error.
 8.
